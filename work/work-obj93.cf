@@ -1,0 +1,49 @@
+v 4
+file "/workspace/" "testbench/tb_butterfly_escape_extended.vhd" "1c7c13ceed0b083057bc07e940ae8c56f16be7cf" "20251230222311.343":
+  entity tb_butterfly_escape_extended at 9( 344) + 0 on 129;
+  architecture sim of tb_butterfly_escape_extended at 19( 545) + 0 on 130;
+file "/workspace/" "src/core/butterfly_escape_top.vhd" "656df34aff1bce5f1968ef1809feec9e323d6ac8" "20251230222311.333":
+  entity butterfly_escape_top at 9( 353) + 0 on 125;
+  architecture structural of butterfly_escape_top at 48( 1855) + 0 on 126;
+file "/workspace/" "src/game/match_remover.vhd" "e255b84bcc7a9e35d86714ece4acc40fb91e70da" "20251230222311.325":
+  entity match_remover at 9( 353) + 0 on 121;
+  architecture rtl of match_remover at 45( 1396) + 0 on 122;
+file "/workspace/" "src/game/shooter.vhd" "d236bc2d7d833250ca7eadc9a0c825bff46105ae" "20251230222311.317":
+  entity shooter at 9( 323) + 0 on 117;
+  architecture rtl of shooter at 55( 1882) + 0 on 118;
+file "/workspace/" "src/game/path_generator.vhd" "a33cd5aca98c04349a64e86aa6196a07d76dd2e7" "20251230222311.309":
+  entity path_generator at 9( 342) + 0 on 113;
+  architecture rtl of path_generator at 35( 1130) + 0 on 114;
+file "/workspace/" "src/graphics/vga_controller.vhd" "7429796a5ef2ceec632397d1a72a9ab523c92908" "20251230222311.301":
+  entity vga_controller at 9( 342) + 0 on 109;
+  architecture rtl of vga_controller at 35( 1120) + 0 on 110;
+file "/workspace/" "src/input/button_debouncer.vhd" "be7bc13edf1cd74273ebd6f13fd2a3fda86a3077" "20251230222311.295":
+  entity button_debouncer at 9( 349) + 0 on 105;
+  architecture rtl of button_debouncer at 41( 1417) + 0 on 106;
+file "/workspace/" "src/utils/clock_divider.vhd" "04d58884fa54b705648c342e9b21b592bdfcf962" "20251230222311.288":
+  entity clock_divider at 9( 350) + 0 on 101;
+  architecture rtl of clock_divider at 36( 1237) + 0 on 102;
+file "/workspace/" "src/core/butterfly_escape_pkg.vhd" "0d508838d0355e47253306bae6898a0fd86d1d00" "20251230222311.285":
+  package butterfly_escape_pkg at 9( 376) + 0 on 99 body;
+  package body butterfly_escape_pkg at 183( 7464) + 0 on 100;
+file "/workspace/" "src/utils/lfsr_random.vhd" "01afbd7e79d45ae5a7a92cb8a683d1385412f162" "20251230222311.291":
+  entity lfsr_random at 9( 378) + 0 on 103;
+  architecture rtl of lfsr_random at 36( 1283) + 0 on 104;
+file "/workspace/" "src/input/input_controller.vhd" "bbe5cc02b46fa0d231e5f1cf6ebaab82334034cd" "20251230222311.298":
+  entity input_controller at 9( 335) + 0 on 107;
+  architecture rtl of input_controller at 48( 1741) + 0 on 108;
+file "/workspace/" "src/graphics/pixel_renderer.vhd" "5772cf4858a79c038c46b3d9ed87fa87157995e6" "20251230222311.305":
+  entity pixel_renderer at 9( 339) + 0 on 111;
+  architecture rtl of pixel_renderer at 61( 2026) + 0 on 112;
+file "/workspace/" "src/game/ball_chain.vhd" "b71f4d55fd2093640d049766166bc12f349b2170" "20251230222311.313":
+  entity ball_chain at 9( 345) + 0 on 115;
+  architecture rtl of ball_chain at 59( 2189) + 0 on 116;
+file "/workspace/" "src/game/collision_detector.vhd" "7f9efff964aa77009f19e6cd48d57a93bb7448f6" "20251230222311.321":
+  entity collision_detector at 9( 349) + 0 on 119;
+  architecture rtl of collision_detector at 42( 1323) + 0 on 120;
+file "/workspace/" "src/game/game_controller.vhd" "72f00d1eba140516083026e1ab0a4a3d1c5eafc3" "20251230222311.328":
+  entity game_controller at 9( 363) + 0 on 123;
+  architecture rtl of game_controller at 57( 2069) + 0 on 124;
+file "/workspace/" "testbench/tb_butterfly_escape.vhd" "de42eb7164ccc27c013fdf252003287ea259dd4b" "20251230222311.339":
+  entity tb_butterfly_escape at 18( 679) + 0 on 127;
+  architecture sim of tb_butterfly_escape at 28( 862) + 0 on 128;

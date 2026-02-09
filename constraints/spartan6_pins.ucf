@@ -1,0 +1,135 @@
+# Xilinx Spartan-6 Pin Assignments
+# Butterfly Escape - CAD Project
+# PosedgeOne Board + LogiX1 Megawing (XC6SLX9-TQG144)
+# 
+# This UCF is for PosedgeOne with the LogiX1 Megawing expansion board
+#
+# HARDWARE NOTES:
+# - Clock: 24 MHz on-board oscillator on P50
+# - LogiX1 Megawing has 8 DIP switches, 4 buttons, 8 LEDs, VGA (6-bit)
+# - 7-segment is 4-digit multiplexed (not 6 separate like DE0-CV)
+
+#============================================================
+# CLOCK - 24MHz on-board oscillator
+#============================================================
+NET "CLOCK_50" LOC = "P50" | IOSTANDARD = LVCMOS33;
+NET "CLOCK_50" TNM_NET = "CLOCK_50";
+TIMESPEC TS_CLOCK_50 = PERIOD "CLOCK_50" 41.667 ns HIGH 50%;
+
+#============================================================
+# ACTIVE LOW BUTTONS
+# KEY[0] = on-board USER_PB (reset)
+# KEY[1-3] = LogiX1 PB0-PB2
+#============================================================
+NET "KEY[0]" LOC = "P133" | IOSTANDARD = LVCMOS33 | PULLUP;
+NET "KEY[1]" LOC = "P78"  | IOSTANDARD = LVCMOS33 | PULLUP;
+NET "KEY[2]" LOC = "P75"  | IOSTANDARD = LVCMOS33 | PULLUP;
+NET "KEY[3]" LOC = "P67"  | IOSTANDARD = LVCMOS33 | PULLUP;
+
+#============================================================
+# DIP SWITCHES (LogiX1 Megawing DIP0-DIP7 + extras)
+#============================================================
+NET "SW[0]" LOC = "P51"  | IOSTANDARD = LVCMOS33;
+NET "SW[1]" LOC = "P48"  | IOSTANDARD = LVCMOS33;
+NET "SW[2]" LOC = "P55"  | IOSTANDARD = LVCMOS33;
+NET "SW[3]" LOC = "P56"  | IOSTANDARD = LVCMOS33;
+NET "SW[4]" LOC = "P57"  | IOSTANDARD = LVCMOS33;
+NET "SW[5]" LOC = "P58"  | IOSTANDARD = LVCMOS33;
+NET "SW[6]" LOC = "P66"  | IOSTANDARD = LVCMOS33;
+NET "SW[7]" LOC = "P59"  | IOSTANDARD = LVCMOS33;
+NET "SW[8]" LOC = "P74"  | IOSTANDARD = LVCMOS33;  # PB3
+NET "SW[9]" LOC = "P88"  | IOSTANDARD = LVCMOS33;  # on-board USER_LED (as input)
+
+#============================================================
+# LEDs (LogiX1 Megawing LED0-LED7 + W2 spares)
+#============================================================
+NET "LEDR[0]" LOC = "P132" | IOSTANDARD = LVCMOS33;
+NET "LEDR[1]" LOC = "P131" | IOSTANDARD = LVCMOS33;
+NET "LEDR[2]" LOC = "P127" | IOSTANDARD = LVCMOS33;
+NET "LEDR[3]" LOC = "P126" | IOSTANDARD = LVCMOS33;
+NET "LEDR[4]" LOC = "P124" | IOSTANDARD = LVCMOS33;
+NET "LEDR[5]" LOC = "P123" | IOSTANDARD = LVCMOS33;
+NET "LEDR[6]" LOC = "P121" | IOSTANDARD = LVCMOS33;
+NET "LEDR[7]" LOC = "P120" | IOSTANDARD = LVCMOS33;
+NET "LEDR[8]" LOC = "P116" | IOSTANDARD = LVCMOS33;  # W2_A05
+NET "LEDR[9]" LOC = "P117" | IOSTANDARD = LVCMOS33;  # W2_A06
+
+#============================================================
+# VGA (LogiX1 Megawing - 2-bit per channel on W1)
+# Extra bits go to W2 spare pins (no DAC, but valid pins)
+#============================================================
+NET "VGA_R[0]" LOC = "P79"  | IOSTANDARD = LVCMOS33;
+NET "VGA_R[1]" LOC = "P80"  | IOSTANDARD = LVCMOS33;
+NET "VGA_R[2]" LOC = "P118" | IOSTANDARD = LVCMOS33;
+NET "VGA_R[3]" LOC = "P119" | IOSTANDARD = LVCMOS33;
+NET "VGA_G[0]" LOC = "P81"  | IOSTANDARD = LVCMOS33;
+NET "VGA_G[1]" LOC = "P82"  | IOSTANDARD = LVCMOS33;
+NET "VGA_G[2]" LOC = "P111" | IOSTANDARD = LVCMOS33;
+NET "VGA_G[3]" LOC = "P112" | IOSTANDARD = LVCMOS33;
+NET "VGA_B[0]" LOC = "P83"  | IOSTANDARD = LVCMOS33;
+NET "VGA_B[1]" LOC = "P84"  | IOSTANDARD = LVCMOS33;
+NET "VGA_B[2]" LOC = "P114" | IOSTANDARD = LVCMOS33;
+NET "VGA_B[3]" LOC = "P115" | IOSTANDARD = LVCMOS33;
+NET "VGA_HS"   LOC = "P87"  | IOSTANDARD = LVCMOS33;
+NET "VGA_VS"   LOC = "P85"  | IOSTANDARD = LVCMOS33;
+
+#============================================================
+# 7-SEGMENT DISPLAYS
+# LogiX1 has 4-digit multiplexed display with shared segments
+# HEX0 gets the actual segment pins
+# HEX1-5 get the 4 anode pins + 2 spares (SRAM pins unused)
+#============================================================
+
+# HEX0 - actual segments (active low)
+NET "HEX0[0]" LOC = "P47"  | IOSTANDARD = LVCMOS33;  # seg a
+NET "HEX0[1]" LOC = "P43"  | IOSTANDARD = LVCMOS33;  # seg b
+NET "HEX0[2]" LOC = "P34"  | IOSTANDARD = LVCMOS33;  # seg c
+NET "HEX0[3]" LOC = "P40"  | IOSTANDARD = LVCMOS33;  # seg d
+NET "HEX0[4]" LOC = "P35"  | IOSTANDARD = LVCMOS33;  # seg e
+NET "HEX0[5]" LOC = "P44"  | IOSTANDARD = LVCMOS33;  # seg f
+NET "HEX0[6]" LOC = "P30"  | IOSTANDARD = LVCMOS33;  # seg g
+
+# HEX1 - use anode pins and dp
+NET "HEX1[0]" LOC = "P46"  | IOSTANDARD = LVCMOS33;  # AN0
+NET "HEX1[1]" LOC = "P45"  | IOSTANDARD = LVCMOS33;  # AN1
+NET "HEX1[2]" LOC = "P41"  | IOSTANDARD = LVCMOS33;  # AN2
+NET "HEX1[3]" LOC = "P32"  | IOSTANDARD = LVCMOS33;  # AN3
+NET "HEX1[4]" LOC = "P33"  | IOSTANDARD = LVCMOS33;  # dp
+NET "HEX1[5]" LOC = "P22"  | IOSTANDARD = LVCMOS33;  # SRAM_WE_N (unused)
+NET "HEX1[6]" LOC = "P140" | IOSTANDARD = LVCMOS33;  # SRAM_OE_N (unused)
+
+# HEX2 - use SRAM address pins (directly connected, unused in this design)
+NET "HEX2[0]" LOC = "P8"   | IOSTANDARD = LVCMOS33;
+NET "HEX2[1]" LOC = "P9"   | IOSTANDARD = LVCMOS33;
+NET "HEX2[2]" LOC = "P10"  | IOSTANDARD = LVCMOS33;
+NET "HEX2[3]" LOC = "P11"  | IOSTANDARD = LVCMOS33;
+NET "HEX2[4]" LOC = "P12"  | IOSTANDARD = LVCMOS33;
+NET "HEX2[5]" LOC = "P23"  | IOSTANDARD = LVCMOS33;
+NET "HEX2[6]" LOC = "P24"  | IOSTANDARD = LVCMOS33;
+
+# HEX3 - more SRAM address pins
+NET "HEX3[0]" LOC = "P26"  | IOSTANDARD = LVCMOS33;
+NET "HEX3[1]" LOC = "P27"  | IOSTANDARD = LVCMOS33;
+NET "HEX3[2]" LOC = "P29"  | IOSTANDARD = LVCMOS33;
+NET "HEX3[3]" LOC = "P7"   | IOSTANDARD = LVCMOS33;
+NET "HEX3[4]" LOC = "P6"   | IOSTANDARD = LVCMOS33;
+NET "HEX3[5]" LOC = "P5"   | IOSTANDARD = LVCMOS33;
+NET "HEX3[6]" LOC = "P2"   | IOSTANDARD = LVCMOS33;
+
+# HEX4 - more SRAM pins
+NET "HEX4[0]" LOC = "P1"   | IOSTANDARD = LVCMOS33;
+NET "HEX4[1]" LOC = "P139" | IOSTANDARD = LVCMOS33;
+NET "HEX4[2]" LOC = "P138" | IOSTANDARD = LVCMOS33;
+NET "HEX4[3]" LOC = "P137" | IOSTANDARD = LVCMOS33;
+NET "HEX4[4]" LOC = "P134" | IOSTANDARD = LVCMOS33;
+NET "HEX4[5]" LOC = "P14"  | IOSTANDARD = LVCMOS33;
+NET "HEX4[6]" LOC = "P15"  | IOSTANDARD = LVCMOS33;
+
+# HEX5 - SRAM data pins
+NET "HEX5[0]" LOC = "P16"  | IOSTANDARD = LVCMOS33;
+NET "HEX5[1]" LOC = "P17"  | IOSTANDARD = LVCMOS33;
+NET "HEX5[2]" LOC = "P21"  | IOSTANDARD = LVCMOS33;
+NET "HEX5[3]" LOC = "P144" | IOSTANDARD = LVCMOS33;
+NET "HEX5[4]" LOC = "P143" | IOSTANDARD = LVCMOS33;
+NET "HEX5[5]" LOC = "P142" | IOSTANDARD = LVCMOS33;
+NET "HEX5[6]" LOC = "P141" | IOSTANDARD = LVCMOS33;
