@@ -14,9 +14,9 @@
 
 | Criteria              | Status | Implementation                    |
 | --------------------- | ------ | --------------------------------- |
-| Closed curve path     | ✅     | 32-point path table               |
+| Closed curve path     | ✅     | 512-point path table              |
 | Start point defined   | ✅     | Path index 0                      |
-| End point defined     | ✅     | Path index 31                     |
+| End point defined     | ✅     | Path index 511                    |
 | Multiple curves/turns | ✅     | Control points with interpolation |
 
 **File:** `src/game/path_generator.vhd`
@@ -38,7 +38,7 @@ constant CTRL_Y : fixed_path_t := (60, 60, 200, 250, 200, 200, 250, 350, ...);
 | ---------------------- | ------ | ----------------------------------- |
 | Multiple colored balls | ✅     | 4 colors (R, G, B, Y)               |
 | Enter from start       | ✅     | Spawn at path index 0               |
-| Time intervals         | ✅     | SPAWN_INTERVAL = 60 frames (~1 sec) |
+| Time intervals         | ✅     | SPAWN_INTERVAL = 120 frames (~2 sec) |
 | Continuous movement    | ✅     | CHAIN_SPEED = 1 pixel/frame         |
 | Maximum balls          | ✅     | MAX_BALLS = 8                       |
 
@@ -160,7 +160,7 @@ end if;
 | Criteria           | Status | Implementation            |
 | ------------------ | ------ | ------------------------- |
 | Detect chain full  | ✅     | chain_full signal         |
-| Check path end     | ✅     | head_pos >= PATH_POINTS-1 |
+| Check path end     | ✅     | count = MAX_BALLS and head_pos >= PATH_POINTS-1 |
 | Trigger lose state | ✅     | STATE_LOSE                |
 
 **File:** `src/game/ball_chain.vhd`, `src/game/game_controller.vhd`

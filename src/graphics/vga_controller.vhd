@@ -15,7 +15,7 @@ use work.butterfly_escape_pkg.all;
 
 entity vga_controller is
     port (
-        clk         : in  std_logic;  -- System clock (50 MHz)
+        clk         : in  std_logic;  -- System clock (24 MHz, used as pixel clock)
         reset_n     : in  std_logic;  -- Active low reset
         
         -- VGA output signals
@@ -43,41 +43,31 @@ architecture rtl of vga_controller is
     signal v_sync_reg : std_logic := '1';
     signal display_en : std_logic := '0';
     
-    -- Clock divider for 25 MHz pixel clock from 50 MHz system clock
-    signal clk_div : std_logic := '0';
-    
 begin
 
     ----------------------------------------------------------------------------
     -- Horizontal and Vertical Counters
-    -- Uses internal clock divider to generate 25 MHz pixel clock timing
-    -- from 50 MHz system clock
+    -- 24 MHz clock used directly as pixel clock (~57 Hz refresh)
+    -- No internal divider needed (previously divided 50 MHz -> 25 MHz)
     ----------------------------------------------------------------------------
     process(clk, reset_n)
     begin
         if reset_n = '0' then
             h_count <= (others => '0');
             v_count <= (others => '0');
-            clk_div <= '0';
         elsif rising_edge(clk) then
-            -- Toggle clock divider (50 MHz -> 25 MHz)
-            clk_div <= not clk_div;
-            
-            -- Only update counters on pixel clock edge (every other system clock)
-            if clk_div = '1' then
-                -- Horizontal counter
-                if h_count = VGA_H_TOTAL - 1 then
-                    h_count <= (others => '0');
-                    
-                    -- Vertical counter
-                    if v_count = VGA_V_TOTAL - 1 then
-                        v_count <= (others => '0');
-                    else
-                        v_count <= v_count + 1;
-                    end if;
+            -- Horizontal counter (runs every clock cycle)
+            if h_count = VGA_H_TOTAL - 1 then
+                h_count <= (others => '0');
+                
+                -- Vertical counter
+                if v_count = VGA_V_TOTAL - 1 then
+                    v_count <= (others => '0');
                 else
-                    h_count <= h_count + 1;
+                    v_count <= v_count + 1;
                 end if;
+            else
+                h_count <= h_count + 1;
             end if;
         end if;
     end process;

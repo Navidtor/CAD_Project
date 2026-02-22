@@ -83,6 +83,7 @@ begin
         variable dist : signed(21 downto 0);
         variable dx_sq : signed(21 downto 0);
         variable dy_sq : signed(21 downto 0);
+        variable hit_this_cycle : std_logic;
     begin
         if reset_n = '0' then
             detect_state <= DETECT_IDLE;
@@ -113,6 +114,8 @@ begin
                     end if;
                 
                 when DETECT_CHECK =>
+                    hit_this_cycle := hit_found;
+
                     -- Calculate distance to current ball
                     if ball_active = '1' then
                         dx := fly_x_reg - signed('0' & ball_x);
@@ -125,18 +128,19 @@ begin
                         -- Check for collision
                         if dist < COLLISION_RADIUS_SQ then
                             -- Found a collision
-                            if hit_found = '0' or dist < min_dist then
-                                hit_found <= '1';
+                            if hit_this_cycle = '0' or dist < min_dist then
+                                hit_this_cycle := '1';
                                 hit_index <= scan_index;
                                 min_dist <= dist;
                                 min_index <= scan_index;
                             end if;
                         end if;
                     end if;
+                    hit_found <= hit_this_cycle;
                     
                     -- Move to next ball or finish
-                    if scan_index >= ball_count - 1 or scan_index = MAX_BALLS - 1 then
-                        if hit_found = '1' then
+                    if ball_count = 0 or scan_index >= ball_count - 1 or scan_index = MAX_BALLS - 1 then
+                        if hit_this_cycle = '1' then
                             detect_state <= DETECT_FOUND;
                         else
                             detect_state <= DETECT_DONE;

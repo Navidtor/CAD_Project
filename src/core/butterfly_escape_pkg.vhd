@@ -43,7 +43,7 @@ package butterfly_escape_pkg is
     constant MAX_FLYING_BALLS : integer := 4;   -- Maximum balls in flight
     
     -- Path properties
-    constant PATH_POINTS      : integer := 32;  -- Number of points in path (reduced for XC6SLX9)
+    constant PATH_POINTS      : integer := 512; -- Number of points in path
     constant PATH_WIDTH       : integer := 24;  -- Visual width of path
     
     -- Shooter properties
@@ -59,7 +59,7 @@ package butterfly_escape_pkg is
     
     -- Game settings
     constant WIN_SCORE        : integer := 10;  -- Balls to remove to win
-    constant SPAWN_INTERVAL   : integer := 60;  -- Frames between new balls
+    constant SPAWN_INTERVAL   : integer := 120; -- Frames between new balls (~2 sec at 57Hz)
     constant SPECIAL_BALL_1   : integer := 5;   -- Balls destroyed for special 1
     constant SPECIAL_BALL_2   : integer := 10;  -- Balls destroyed for special 2
     

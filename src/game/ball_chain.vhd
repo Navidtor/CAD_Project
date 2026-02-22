@@ -91,6 +91,8 @@ architecture rtl of ball_chain is
     
     -- Ball spacing on path (in path units)
     constant BALL_SPACING : unsigned(9 downto 0) := to_unsigned(8, 10);
+    constant CHAIN_SPEED_U : unsigned(9 downto 0) := to_unsigned(CHAIN_SPEED, 10);
+    constant PATH_END_POS  : unsigned(9 downto 0) := to_unsigned(PATH_POINTS - 1, 10);
 
 begin
 
@@ -103,6 +105,8 @@ begin
         variable temp_color : ball_color_array;
         variable temp_pos : ball_pos_array;
         variable write_idx : integer;
+        variable tail_idx : integer;
+        variable insert_idx : integer;
     begin
         if reset_n = '0' then
             -- Reset all state
@@ -140,15 +144,41 @@ begin
                 
                 when CHAIN_MOVE =>
                     -- Move all balls forward on the path
+                    temp_pos := path_pos_reg;
                     for i in 0 to MAX_BALLS-1 loop
                         if active_reg(i) = '1' then
-                            path_pos_reg(i) <= path_pos_reg(i) + CHAIN_SPEED;
+                            -- Saturate at path end so out-of-range indexing never occurs.
+                            if temp_pos(i) >= PATH_END_POS then
+                                temp_pos(i) := PATH_END_POS;
+                            elsif temp_pos(i) + CHAIN_SPEED_U >= PATH_END_POS then
+                                temp_pos(i) := PATH_END_POS;
+                            else
+                                temp_pos(i) := temp_pos(i) + CHAIN_SPEED_U;
+                            end if;
                         end if;
+                    end loop;
+                    
+                    -- Keep ball spacing when front balls stall near the end of path.
+                    for i in 1 to MAX_BALLS-1 loop
+                        if active_reg(i) = '1' and active_reg(i-1) = '1' then
+                            if temp_pos(i) + BALL_SPACING > temp_pos(i-1) then
+                                if temp_pos(i-1) > BALL_SPACING then
+                                    temp_pos(i) := temp_pos(i-1) - BALL_SPACING;
+                                else
+                                    temp_pos(i) := (others => '0');
+                                end if;
+                            end if;
+                        end if;
+                    end loop;
+                    
+                    -- Commit updated positions.
+                    for i in 0 to MAX_BALLS-1 loop
+                        path_pos_reg(i) <= temp_pos(i);
                     end loop;
                     
                     -- Update head position
                     if count_reg > 0 then
-                        head_pos_reg <= path_pos_reg(0) + CHAIN_SPEED;
+                        head_pos_reg <= temp_pos(0);
                     end if;
                     
                     -- Check spawn timer
@@ -161,7 +191,7 @@ begin
                     end if;
                 
                 when CHAIN_SPAWN =>
-                    -- Add new ball at the end of chain (start of path)
+                    -- Add new ball at the tail of the chain.
                     if count_reg < MAX_BALLS then
                         -- Generate random color (1-4)
                         case random_bits(1 downto 0) is
@@ -174,7 +204,18 @@ begin
                         -- Add to end of chain
                         active_reg(to_integer(count_reg)) <= '1';
                         color_reg(to_integer(count_reg)) <= next_color;
-                        path_pos_reg(to_integer(count_reg)) <= (others => '0');  -- Start of path
+                        
+                        if count_reg = 0 then
+                            path_pos_reg(to_integer(count_reg)) <= (others => '0');
+                        else
+                            tail_idx := to_integer(count_reg) - 1;
+                            if path_pos_reg(tail_idx) > BALL_SPACING then
+                                path_pos_reg(to_integer(count_reg)) <= path_pos_reg(tail_idx) - BALL_SPACING;
+                            else
+                                path_pos_reg(to_integer(count_reg)) <= (others => '0');
+                            end if;
+                        end if;
+                        
                         count_reg <= count_reg + 1;
                     end if;
                     chain_state <= CHAIN_IDLE;
@@ -183,9 +224,14 @@ begin
                     -- Insert a ball at the specified position
                     -- Shift all balls from insert point to end
                     if count_reg < MAX_BALLS then
+                        insert_idx := to_integer(op_index);
+                        if insert_idx > to_integer(count_reg) then
+                            insert_idx := to_integer(count_reg);
+                        end if;
+                        
                         -- Shift balls after insertion point
                         for i in MAX_BALLS-1 downto 1 loop
-                            if i > to_integer(op_index) then
+                            if i > insert_idx then
                                 active_reg(i) <= active_reg(i-1);
                                 color_reg(i) <= color_reg(i-1);
                                 path_pos_reg(i) <= path_pos_reg(i-1);
@@ -193,14 +239,14 @@ begin
                         end loop;
                         
                         -- Insert new ball
-                        active_reg(to_integer(op_index)) <= '1';
-                        color_reg(to_integer(op_index)) <= insert_color;
+                        active_reg(insert_idx) <= '1';
+                        color_reg(insert_idx) <= insert_color;
                         
                         -- Position between neighbors
-                        if op_index > 0 then
-                            path_pos_reg(to_integer(op_index)) <= path_pos_reg(to_integer(op_index - 1));
+                        if insert_idx > 0 then
+                            path_pos_reg(insert_idx) <= path_pos_reg(insert_idx - 1);
                         else
-                            path_pos_reg(to_integer(op_index)) <= head_pos_reg;
+                            path_pos_reg(insert_idx) <= head_pos_reg;
                         end if;
                         
                         count_reg <= count_reg + 1;
@@ -290,18 +336,16 @@ begin
     ----------------------------------------------------------------------------
     -- Ball Query Output
     ----------------------------------------------------------------------------
-    process(clk)
+    process(query_index, active_reg, color_reg, path_pos_reg)
     begin
-        if rising_edge(clk) then
-            if to_integer(query_index) < MAX_BALLS then
-                query_active <= active_reg(to_integer(query_index));
-                query_color <= color_reg(to_integer(query_index));
-                query_path_pos <= path_pos_reg(to_integer(query_index));
-            else
-                query_active <= '0';
-                query_color <= BALL_NONE;
-                query_path_pos <= (others => '0');
-            end if;
+        if to_integer(query_index) < MAX_BALLS then
+            query_active <= active_reg(to_integer(query_index));
+            query_color <= color_reg(to_integer(query_index));
+            query_path_pos <= path_pos_reg(to_integer(query_index));
+        else
+            query_active <= '0';
+            query_color <= BALL_NONE;
+            query_path_pos <= (others => '0');
         end if;
     end process;
 
@@ -310,7 +354,9 @@ begin
     ----------------------------------------------------------------------------
     ball_count <= count_reg;
     chain_head <= head_pos_reg;
-    chain_full <= '1' when head_pos_reg >= PATH_POINTS - 1 else '0';
+    -- Lose only when the path head is at the end and no room remains for new balls.
+    chain_full <= '1' when count_reg = to_unsigned(MAX_BALLS, count_reg'length) and
+                           head_pos_reg >= PATH_END_POS else '0';
     balls_removed <= removed_reg;
 
 end architecture rtl;

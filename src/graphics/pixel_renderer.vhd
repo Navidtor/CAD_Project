@@ -28,6 +28,11 @@ entity pixel_renderer is
         path_x        : in  unsigned(9 downto 0);
         path_y        : in  unsigned(8 downto 0);
         
+        -- Dedicated path query for ball cache updates
+        ball_path_index : out unsigned(9 downto 0);
+        ball_path_x     : in  unsigned(9 downto 0);
+        ball_path_y     : in  unsigned(8 downto 0);
+        
         -- Ball chain query interface
         ball_query_idx: out unsigned(5 downto 0);
         ball_active   : in  std_logic;
@@ -104,6 +109,12 @@ architecture rtl of pixel_renderer is
     -- Line buffer for path
     signal path_line_x : unsigned(9 downto 0) := (others => '0');
     signal path_line_y : unsigned(8 downto 0) := (others => '0');
+    
+    -- Continuous cache scanner pipeline
+    signal cache_scan_idx   : unsigned(5 downto 0) := (others => '0');
+    signal cache_store_idx  : unsigned(5 downto 0) := (others => '0');
+    signal cache_store_valid: std_logic := '0';
+    signal cache_store_color: ball_color_t := BALL_NONE;
 
 begin
 
@@ -199,50 +210,64 @@ begin
     end process;
 
     ----------------------------------------------------------------------------
-    -- Ball Cache Update (update during vertical blank)
+    -- Ball Cache Update
+    -- Continuously scans chain indices and updates cached screen positions.
     ----------------------------------------------------------------------------
     process(clk, reset_n)
-        variable cache_idx : integer := 0;
+        variable next_idx : unsigned(5 downto 0);
     begin
         if reset_n = '0' then
             for i in 0 to MAX_BALLS-1 loop
                 ball_cache(i).valid <= '0';
+                ball_cache(i).color <= BALL_NONE;
+                ball_cache(i).x <= (others => '0');
+                ball_cache(i).y <= (others => '0');
             end loop;
+            cache_scan_idx <= (others => '0');
+            cache_store_idx <= (others => '0');
+            cache_store_valid <= '0';
+            cache_store_color <= BALL_NONE;
             ball_query_idx <= (others => '0');
-            cache_idx := 0;
+            ball_path_index <= (others => '0');
+            path_index <= (others => '0');
             
         elsif rising_edge(clk) then
-            -- During vertical blank, update ball cache
-            if pixel_y = 0 and pixel_x < 64 then
-                ball_query_idx <= unsigned(pixel_x(5 downto 0));
-                
-                if to_integer(pixel_x(5 downto 0)) < ball_count then
-                    if to_integer(pixel_x(5 downto 0)) < MAX_BALLS then
-                        -- Store ball position in cache
-                        cache_idx := to_integer(pixel_x(3 downto 0));
-                        ball_cache(cache_idx).valid <= ball_active;
-                        ball_cache(cache_idx).color <= ball_color;
-                        
-                        -- Get screen position from path
-                        ball_cache(cache_idx).x <= path_x;
-                        ball_cache(cache_idx).y <= path_y;
-                    end if;
+            -- Commit previous sampled ball into cache.
+            if to_integer(cache_store_idx) < MAX_BALLS then
+                if cache_store_valid = '1' and to_integer(cache_store_idx) < to_integer(ball_count) then
+                    ball_cache(to_integer(cache_store_idx)).valid <= '1';
+                    ball_cache(to_integer(cache_store_idx)).color <= cache_store_color;
+                    ball_cache(to_integer(cache_store_idx)).x <= ball_path_x;
+                    ball_cache(to_integer(cache_store_idx)).y <= ball_path_y;
                 else
-                    if to_integer(pixel_x(5 downto 0)) < MAX_BALLS then
-                        ball_cache(to_integer(pixel_x(3 downto 0))).valid <= '0';
-                    end if;
+                    ball_cache(to_integer(cache_store_idx)).valid <= '0';
+                    ball_cache(to_integer(cache_store_idx)).color <= BALL_NONE;
                 end if;
             end if;
             
-            -- Path query for ball positions
-            if pixel_y = 0 and pixel_x < 64 then
-                path_index <= ball_path_pos;
+            -- Capture current ball query response for next commit.
+            cache_store_idx <= cache_scan_idx;
+            if to_integer(cache_scan_idx) < to_integer(ball_count) then
+                cache_store_valid <= ball_active;
+                cache_store_color <= ball_color;
             else
-                -- Normal path query for rendering
-                -- Use modulo PATH_POINTS (512) to prevent index overflow
-                -- Since 512 = 2^9, we mask to 9 bits
-                path_index <= "0" & (pixel_x(8 downto 0) + pixel_y);
+                cache_store_valid <= '0';
+                cache_store_color <= BALL_NONE;
             end if;
+            ball_path_index <= ball_path_pos;
+            
+            -- Issue next chain index query.
+            if cache_scan_idx = to_unsigned(MAX_BALLS - 1, cache_scan_idx'length) then
+                next_idx := (others => '0');
+            else
+                next_idx := cache_scan_idx + 1;
+            end if;
+            cache_scan_idx <= next_idx;
+            ball_query_idx <= next_idx;
+            
+            -- Path query for path visualization only.
+            -- Use modulo PATH_POINTS (512) to prevent index overflow.
+            path_index <= "0" & (pixel_x(8 downto 0) + pixel_y);
         end if;
     end process;
 

@@ -114,6 +114,7 @@ begin
                     if check_enable = '1' then
                         busy <= '1';
                         center_index <= check_index;
+                        scan_index <= check_index;
                         match_start <= check_index;
                         match_end <= check_index;
                         query_reg <= check_index;

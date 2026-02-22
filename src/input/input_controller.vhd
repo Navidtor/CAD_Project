@@ -56,9 +56,9 @@ architecture rtl of input_controller is
     signal keys_rise      : std_logic_vector(3 downto 0);
     signal keys_fall      : std_logic_vector(3 downto 0);
     
-    -- Button mapping (directly expose active-low from board)
-    -- KEY[0] = Fire
-    -- KEY[1] = Swap / Start
+    -- Button mapping for PosedgeOne + LogiX1:
+    -- KEY[0] = Reset (handled at top level, not used for gameplay here)
+    -- KEY[1] = Start / Fire
     -- KEY[2] = Left
     -- KEY[3] = Right
     
@@ -105,15 +105,17 @@ begin
     ----------------------------------------------------------------------------
     
     -- Button outputs (directly expose debounced state for level-sensitive use)
-    btn_fire  <= keys_debounced(0);
-    btn_swap  <= keys_debounced(1);
-    btn_start <= keys_debounced(1);  -- Same button for swap and start
+    -- KEY[0] is dedicated reset on this board, so fire is mapped to KEY[1].
+    -- Swap is disabled to avoid fire/swap conflicts on the same button.
+    btn_fire  <= keys_debounced(1);
+    btn_swap  <= '0';
+    btn_start <= keys_debounced(1);  -- Same button for start and fire
     btn_left  <= keys_debounced(2);
     btn_right <= keys_debounced(3);
     
     -- Edge-triggered outputs (for single-action events)
-    fire_pulse  <= keys_rise(0);
-    swap_pulse  <= keys_rise(1);
+    fire_pulse  <= keys_rise(1);
+    swap_pulse  <= '0';
     start_pulse <= keys_rise(1);
     
     -- Switch mappings

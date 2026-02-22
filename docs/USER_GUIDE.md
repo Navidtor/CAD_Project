@@ -210,7 +210,7 @@ The LogiX1 Megawing provides **6-bit VGA** (2 bits per channel):
 | Port   | Function     | Physical           | FPGA Pin |
 | ------ | ------------ | ------------------ | -------- |
 | KEY[0] | Reset        | USER_PB (on-board) | P133     |
-| KEY[1] | Start/Swap   | PB0                | P78      |
+| KEY[1] | Start/Fire   | PB0                | P78      |
 | KEY[2] | Rotate Left  | PB1                | P75      |
 | KEY[3] | Rotate Right | PB2                | P67      |
 
@@ -234,7 +234,7 @@ The LogiX1 Megawing provides **6-bit VGA** (2 bits per channel):
 | Port   | Function     | Board Label |
 | ------ | ------------ | ----------- |
 | KEY[0] | Reset        | KEY0        |
-| KEY[1] | Start/Swap   | KEY1        |
+| KEY[1] | Start/Fire   | KEY1        |
 | KEY[2] | Rotate Left  | KEY2        |
 | KEY[3] | Rotate Right | KEY3        |
 
@@ -416,7 +416,6 @@ Segment pins (shared): P47, P43, P34, P40, P35, P44, P30, P33
 | Rotate Left  | KEY[2] (hold)  | Shooter rotates counter-clockwise       |
 | Rotate Right | KEY[3] (hold)  | Shooter rotates clockwise               |
 | Fire Ball    | KEY[1] (press) | Launches current ball                   |
-| Swap Ball    | KEY[1] (press) | When no ball flying, swaps current/next |
 
 ### Scoring
 
@@ -491,7 +490,7 @@ Segment pins (shared): P47, P43, P34, P40, P35, P44, P30, P33
 | Block RAM       | 1      | 32        | ~3%         |
 | IOBs            | ~50    | 102       | ~49%        |
 
-> Design optimized with MAX_BALLS=8 and PATH_POINTS=32 to fit XC6SLX9.
+> Design optimized with MAX_BALLS=8 and PATH_POINTS=512 to fit XC6SLX9.
 
 ### Altera Cyclone V (DE0-CV)
 

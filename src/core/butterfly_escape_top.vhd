@@ -87,6 +87,11 @@ architecture structural of butterfly_escape_top is
     signal path_x       : unsigned(9 downto 0);
     signal path_y       : unsigned(8 downto 0);
     signal path_ready   : std_logic;
+    signal render_ball_path_idx : unsigned(9 downto 0);
+    signal render_ball_path_x   : unsigned(9 downto 0);
+    signal render_ball_path_y   : unsigned(8 downto 0);
+    signal coll_path_x  : unsigned(9 downto 0);
+    signal coll_path_y  : unsigned(8 downto 0);
     
     -- Ball chain signals
     signal ball_query_idx  : unsigned(5 downto 0);
@@ -135,6 +140,9 @@ architecture structural of butterfly_escape_top is
     signal match_enable    : std_logic;
     signal match_found     : std_logic;
     signal match_busy      : std_logic;
+    signal collision_d1    : std_logic := '0';
+    signal collision_d2    : std_logic := '0';
+    signal collision_idx_hold : unsigned(5 downto 0) := (others => '0');
     
     -- Renderer signals
     signal render_path_idx : unsigned(9 downto 0);
@@ -243,6 +251,33 @@ begin
             use_random  => use_random,
             path_ready  => path_ready
         );
+    
+    -- Dedicated path lookup for renderer ball-cache updates.
+    path_ball_inst : entity work.path_generator
+        port map (
+            clk         => clk,
+            reset_n     => reset_n,
+            path_index  => render_ball_path_idx,
+            path_x      => render_ball_path_x,
+            path_y      => render_ball_path_y,
+            random_seed => random_bits,
+            use_random  => use_random,
+            path_ready  => open
+        );
+    
+    -- Dedicated path lookup for collision logic.
+    -- This avoids arbitration conflicts with renderer path fetches.
+    path_coll_inst : entity work.path_generator
+        port map (
+            clk         => clk,
+            reset_n     => reset_n,
+            path_index  => ball_path_pos,
+            path_x      => coll_path_x,
+            path_y      => coll_path_y,
+            random_seed => random_bits,
+            use_random  => use_random,
+            path_ready  => open
+        );
 
     ----------------------------------------------------------------------------
     -- Ball Chain Manager
@@ -321,8 +356,8 @@ begin
         );
     
     -- Get ball position from path
-    coll_ball_x <= path_x;
-    coll_ball_y <= path_y;
+    coll_ball_x <= coll_path_x;
+    coll_ball_y <= coll_path_y;
 
     ----------------------------------------------------------------------------
     -- Match Remover
@@ -332,7 +367,7 @@ begin
             clk           => clk,
             reset_n       => reset_n,
             check_enable  => match_enable,
-            check_index   => collision_idx,
+            check_index   => collision_idx_hold,
             query_index   => match_query_idx,
             ball_active   => ball_active,
             ball_color    => ball_color,
@@ -344,9 +379,23 @@ begin
             match_length  => open,
             busy          => match_busy
         );
-    
-    -- Trigger match check after collision
-    match_enable <= collision_hit and not match_busy;
+
+    -- Delay match check so chain insertion is committed before scanning matches.
+    process(clk, reset_n)
+    begin
+        if reset_n = '0' then
+            collision_d1 <= '0';
+            collision_d2 <= '0';
+            collision_idx_hold <= (others => '0');
+        elsif rising_edge(clk) then
+            collision_d1 <= collision_hit;
+            collision_d2 <= collision_d1;
+            if collision_hit = '1' then
+                collision_idx_hold <= collision_idx;
+            end if;
+        end if;
+    end process;
+    match_enable <= collision_d2 and not match_busy;
     
     -- Ball insertion on collision
     insert_enable <= collision_hit;
@@ -398,6 +447,9 @@ begin
             path_index    => render_path_idx,
             path_x        => path_x,
             path_y        => path_y,
+            ball_path_index => render_ball_path_idx,
+            ball_path_x   => render_ball_path_x,
+            ball_path_y   => render_ball_path_y,
             ball_query_idx=> render_ball_idx,
             ball_active   => ball_active,
             ball_color    => ball_color,
@@ -419,13 +471,15 @@ begin
         );
     
     -- Path query multiplexing
-    path_query_idx <= render_path_idx when display_on = '1' else
-                      ball_path_pos;
+    path_query_idx <= render_path_idx;
     
-    -- Ball query multiplexing
-    ball_query_idx <= render_ball_idx when display_on = '1' else
-                      coll_query_idx when flying_active = '1' else
-                      match_query_idx;
+    -- Ball query arbitration:
+    -- 1) collision scan while a shot is flying
+    -- 2) match remover while evaluating chain
+    -- 3) renderer cache update
+    ball_query_idx <= coll_query_idx when flying_active = '1' else
+                      match_query_idx when (match_busy = '1' or match_enable = '1') else
+                      render_ball_idx;
 
     ----------------------------------------------------------------------------
     -- VGA Output

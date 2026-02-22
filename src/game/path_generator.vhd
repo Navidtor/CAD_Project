@@ -129,6 +129,8 @@ architecture rtl of path_generator is
     type fixed_path_t is array (0 to 15) of integer;
     constant CTRL_X : fixed_path_t := (60, 580, 580, 500, 400, 200, 100, 100, 200, 400, 500, 400, 200, 100, 60, 60);
     constant CTRL_Y : fixed_path_t := (60, 60, 200, 250, 200, 200, 250, 350, 400, 400, 350, 300, 350, 420, 380, 60);
+    constant CTRL_COUNT : integer := 16;
+    constant SEGMENT_POINTS : integer := PATH_POINTS / CTRL_COUNT;
     
 begin
 
@@ -137,6 +139,7 @@ begin
     ----------------------------------------------------------------------------
     process(clk, reset_n)
         variable ctrl_idx : integer;
+        variable next_ctrl_idx : integer;
         variable local_t : integer;
         variable x_interp, y_interp : integer;
         variable rand : std_logic_vector(31 downto 0);
@@ -161,15 +164,17 @@ begin
                 when INIT_FIXED =>
                     -- Generate fixed spiral path using linear interpolation
                     -- between control points
-                    ctrl_idx := to_integer(init_index) / (PATH_POINTS / 16);
-                    if ctrl_idx > 14 then
-                        ctrl_idx := 14;
+                    ctrl_idx := to_integer(init_index) / SEGMENT_POINTS;
+                    if ctrl_idx >= CTRL_COUNT then
+                        ctrl_idx := CTRL_COUNT - 1;
                     end if;
-                    local_t := (to_integer(init_index) mod (PATH_POINTS / 16)) * 16 / (PATH_POINTS / 16);
+                    next_ctrl_idx := (ctrl_idx + 1) mod CTRL_COUNT;
+                    local_t := (to_integer(init_index) mod SEGMENT_POINTS) * 16 / SEGMENT_POINTS;
                     
-                    -- Linear interpolation between control points
-                    x_interp := CTRL_X(ctrl_idx) + (CTRL_X(ctrl_idx + 1) - CTRL_X(ctrl_idx)) * local_t / 16;
-                    y_interp := CTRL_Y(ctrl_idx) + (CTRL_Y(ctrl_idx + 1) - CTRL_Y(ctrl_idx)) * local_t / 16;
+                    -- Linear interpolation between control points.
+                    -- Last segment closes the loop by interpolating from CTRL(15) to CTRL(0).
+                    x_interp := CTRL_X(ctrl_idx) + (CTRL_X(next_ctrl_idx) - CTRL_X(ctrl_idx)) * local_t / 16;
+                    y_interp := CTRL_Y(ctrl_idx) + (CTRL_Y(next_ctrl_idx) - CTRL_Y(ctrl_idx)) * local_t / 16;
                     
                     -- Clamp to screen bounds
                     if x_interp < 20 then x_interp := 20; end if;
@@ -192,14 +197,15 @@ begin
                     lfsr_reg <= rand;
                     
                     -- Use LFSR to add variation to base path
-                    ctrl_idx := to_integer(init_index) / (PATH_POINTS / 16);
-                    if ctrl_idx > 14 then
-                        ctrl_idx := 14;
+                    ctrl_idx := to_integer(init_index) / SEGMENT_POINTS;
+                    if ctrl_idx >= CTRL_COUNT then
+                        ctrl_idx := CTRL_COUNT - 1;
                     end if;
-                    local_t := (to_integer(init_index) mod (PATH_POINTS / 16)) * 16 / (PATH_POINTS / 16);
+                    next_ctrl_idx := (ctrl_idx + 1) mod CTRL_COUNT;
+                    local_t := (to_integer(init_index) mod SEGMENT_POINTS) * 16 / SEGMENT_POINTS;
                     
-                    x_interp := CTRL_X(ctrl_idx) + (CTRL_X(ctrl_idx + 1) - CTRL_X(ctrl_idx)) * local_t / 16;
-                    y_interp := CTRL_Y(ctrl_idx) + (CTRL_Y(ctrl_idx + 1) - CTRL_Y(ctrl_idx)) * local_t / 16;
+                    x_interp := CTRL_X(ctrl_idx) + (CTRL_X(next_ctrl_idx) - CTRL_X(ctrl_idx)) * local_t / 16;
+                    y_interp := CTRL_Y(ctrl_idx) + (CTRL_Y(next_ctrl_idx) - CTRL_Y(ctrl_idx)) * local_t / 16;
                     
                     -- Add random offset (-32 to +31)
                     x_interp := x_interp + to_integer(signed(rand(5 downto 0)));
@@ -235,16 +241,14 @@ begin
     ----------------------------------------------------------------------------
     -- Path Lookup (Registered for timing)
     ----------------------------------------------------------------------------
-    process(clk)
+    process(path_index, path_x_rom, path_y_rom)
     begin
-        if rising_edge(clk) then
-            if to_integer(path_index) < PATH_POINTS then
-                path_x_reg <= path_x_rom(to_integer(path_index));
-                path_y_reg <= path_y_rom(to_integer(path_index));
-            else
-                path_x_reg <= (others => '0');
-                path_y_reg <= (others => '0');
-            end if;
+        if to_integer(path_index) < PATH_POINTS then
+            path_x_reg <= path_x_rom(to_integer(path_index));
+            path_y_reg <= path_y_rom(to_integer(path_index));
+        else
+            path_x_reg <= (others => '0');
+            path_y_reg <= (others => '0');
         end if;
     end process;
 
